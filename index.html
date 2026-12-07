@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Atelier — استوديو تصميم البطاقات الرقمية وأكواد QR الفاخرة</title>
+  <meta name="description" content="أنشئ بطاقة QR فاخرة للطباعة أو صفحة روابط رقمية احترافية مجاناً وبجودة طباعة 300 DPI بدون إعلانات أو انتهاء صلاحية." />
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111111'/><text x='50' y='68' font-size='56' font-family='serif' font-weight='bold' fill='%23d4af37' text-anchor='middle'>Q</text></svg>" />
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- =========================================================
+       1. واجهة عرض البروفايل (تفتح تلقائياً عند مسح QR البطاقة الشخصية)
+       ========================================================= -->
+  <div id="bio-viewer" class="bio-screen" style="display: none;">
+    <div class="bio-card" id="bio-card-box">
+      <div class="bio-header-accent" id="bio-accent-bar"></div>
+      <h1 id="bio-view-name" class="bio-name"></h1>
+      <p id="bio-view-role" class="bio-role"></p>
+      <p id="bio-view-about" class="bio-about"></p>
+
+      <div class="bio-quick-actions" id="bio-quick-actions"></div>
+      
+      <button type="button" id="save-vcf-btn" class="bio-save-contact" style="display: none;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        حفظ جهة الاتصال في الهاتف (Save Contact)
+      </button>
+
+      <div class="bio-links-list" id="bio-links-list"></div>
+
+      <div class="bio-footer">
+        <a href="?" class="bio-create-own">أنشئ بطاقتك الرقمية مجاناً عبر QR Atelier</a>
+        <span class="bio-divider">•</span>
+        <a href="https://amr-othman-portfolio.vercel.app" target="_blank" class="bio-dev-credit">امتلك موقعك الخاص — Othman Ventures</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. واجهة الاستوديو الرئيسية
+       ========================================================= -->
+  <div id="studio-app">
+    <header class="navbar">
+      <div class="container nav-content">
+        <div class="brand">
+          <div class="brand-logo-box">
+            <span class="monogram" id="default-monogram">Q</span>
+            <img id="header-logo-img" src="" alt="Logo" style="display: none;" />
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <h1 id="header-brand-name">QR Atelier</h1>
+              <span class="gold-badge">GLOBAL EDITION</span>
+            </div>
+            <span class="subtitle" data-i18n="subtitle">استوديو تصميم البطاقات الرقمية وأكواد الطباعة الفاخرة</span>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" id="lang-toggle" class="lang-btn" title="Switch Language">EN</button>
+          <a href="https://amr-othman-portfolio.vercel.app" target="_blank" class="nav-link-soft" data-i18n="nav_portfolio">نموذج بورتفوليو حي</a>
+          <a href="https://wa.me/201009694831?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%D9%85.%20%D8%B9%D9%85%D8%B1%D9%88%D8%8C%20%D8%B9%D8%AC%D8%A8%D8%AA%D9%86%D9%8A%20%D9%85%D9%86%D8%B5%D8%A9%20QR%20Atelier%20%D9%88%D8%AD%D8%A7%D8%A8%D8%A8%20%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%A8%D9%88%D8%B1%D8%AA%D9%81%D9%88%D9%84%D9%8A%D9%88%20%D8%A3%D9%88%20%D9%85%D9%88%D9%82%D8%B9%20%D8%AE%D8%A7%D8%B5." target="_blank" class="nav-cta">
+            <span data-i18n="nav_cta">اطلب موقعك الخاص</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M17 7H7M17 7V17"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container workspace">
+      
+      <!-- لوحة التحكم -->
+      <section class="panel controls-panel">
+        
+        <!-- 01. نوع الاستخدام -->
+        <div class="block">
+          <div class="block-head">
+            <label class="block-label" data-i18n="step1">01. اختر نوع الاستخدام</label>
+            <button type="button" id="reset-all-btn" class="text-btn" data-i18n="reset">إعادة ضبط</button>
+          </div>
+
+          <div class="mode-tabs">
+            <button type="button" class="mode-tab active" data-mode="url" data-i18n="mode_url">
+              رابط مباشر / منيو
+            </button>
+            <button type="button" class="mode-tab" data-mode="bio" data-i18n="mode_bio">
+              بطاقة شخصية وسوشيال (Bio)
+            </button>
+            <button type="button" class="mode-tab" data-mode="wifi" data-i18n="mode_wifi">
+              واي فاي (Wi-Fi)
+            </button>
+          </div>
+
+          <!-- وضع 1: رابط مباشر -->
+          <div id="mode-url" class="mode-content mt-16">
+            <div class="field">
+              <span data-i18n="url_label">الرابط المستهدف (موقع، بورتفوليو، منيو، خريطة)</span>
+              <input type="text" id="qr-url" class="ltr-input" value="https://amr-othman-portfolio.vercel.app" placeholder="https://..." />
+            </div>
+          </div>
+
+          <!-- وضع 2: بطاقة شخصية وسوشيال (Linktree Style) -->
+          <div id="mode-bio" class="mode-content mt-16" style="display: none;">
+            <div class="bio-builder-box">
+              <div class="bio-builder-top">
+                <span data-i18n="bio_hint">توليد صفحة روابط فاخرة تفتح فوراً عند المسح</span>
+                <div class="bio-top-btns">
+                  <button type="button" id="copy-bio-link" class="btn-mini-outline">نسخ الرابط</button>
+                  <button type="button" id="preview-bio-btn" class="btn-mini-preview">معاينة الصفحة ↗</button>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <span>الاسم أو اسم البراند</span>
+                  <input type="text" id="bio-name" placeholder="مثال: عمرو عثمان" />
+                </div>
+                <div class="field">
+                  <span>المسمى الوظيفي / التخصص</span>
+                  <input type="text" id="bio-role" placeholder="مثال: Full-Stack Software Engineer" />
+                </div>
+              </div>
+
+              <div class="field mt-12">
+                <span>نبذة مختصرة عنك أو عن نشاطك (Bio)</span>
+                <textarea id="bio-about" rows="2" placeholder="اكتب نبذة تعريفية قصيرة تظهر في أعلى صفحتك الرقمية..."></textarea>
+              </div>
+
+              <div class="grid-2 mt-12">
+                <div class="field">
+                  <span>رقم الهاتف (للاتصال وحفظ الجهة)</span>
+                  <input type="text" id="bio-phone" class="ltr-input" placeholder="+201009694831" />
+                </div>
+                <div class="field">
+                  <span>رقم واتساب (للمراسلة الفورية)</span>
+                  <input type="text" id="bio-whatsapp" class="ltr-input" placeholder="201009694831" />
+                </div>
+              </div>
+
+              <div class="grid-2 mt-12">
+                <div class="field">
+                  <span>إنستجرام (Instagram)</span>
+                  <input type="text" id="bio-instagram" class="ltr-input" placeholder="https://instagram.com/username" />
+                </div>
+                <div class="field">
+                  <span>فيسبوك (Facebook)</span>
+                  <input type="text" id="bio-facebook" class="ltr-input" placeholder="https://facebook.com/username" />
+                </div>
+              </div>
+
+              <div class="grid-2 mt-12">
+                <div class="field">
+                  <span>لينكدإن أو تيك توك</span>
+                  <input type="text" id="bio-linkedin" class="ltr-input" placeholder="https://linkedin.com/in/..." />
+                </div>
+                <div class="field">
+                  <span>الموقع الإلكتروني / البورتفوليو</span>
+                  <input type="text" id="bio-website" class="ltr-input" placeholder="https://amr-othman-portfolio.vercel.app" />
+                </div>
+              </div>
+
+              <div class="custom-links-wrap mt-12">
+                <div class="custom-links-head">
+                  <span>روابط إضافية (GitHub, Behance, خريطة المكان...)</span>
+                  <button type="button" id="add-custom-link" class="btn-add-link">+ إضافة رابط</button>
+                </div>
+                <div id="custom-links-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- وضع 3: واي فاي -->
+          <div id="mode-wifi" class="mode-content mt-16" style="display: none;">
+            <div class="grid-3">
+              <div class="field">
+                <span>اسم الشبكة (SSID)</span>
+                <input type="text" id="wifi-ssid" class="ltr-input" placeholder="Guest_5G" />
+              </div>
+              <div class="field">
+                <span>كلمة المرور</span>
+                <input type="text" id="wifi-pass" class="ltr-input" placeholder="********" />
+              </div>
+              <div class="field">
+                <span>التشفير</span>
+                <select id="wifi-type">
+                  <option value="WPA" selected>WPA/WPA2</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">بدون باسورد</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="sep" />
+
+        <!-- 02. محتوى البطاقة واللوجو -->
+        <div class="block">
+          <label class="block-label" data-i18n="step2">02. تخصيص البطاقة المطبوعة والهوية</label>
+          
+          <div class="grid-2">
+            <div class="field">
+              <span>العنوان الرئيسي على البطاقة (اختياري — اتركه فارغاً لإخفائه)</span>
+              <input type="text" id="card-title" value="" placeholder="اكتب اسم المكان أو اسمك هنا..." maxlength="30" />
+            </div>
+            <div class="field">
+              <span>عبارة التوجيه (Scan Action)</span>
+              <input type="text" id="card-subtitle" value="امسح الكود للوصول السريع" placeholder="مثال: Scan to Connect" maxlength="34" />
+            </div>
+          </div>
+
+          <div class="grid-2 mt-14">
+            <div class="field">
+              <span>تخطيط البطاقة</span>
+              <select id="card-layout">
+                <option value="horizontal" selected>بطاقة أفقية (الكود + اللوجو بجانبه)</option>
+                <option value="vertical">بطاقة طولية (ستاند ترابيزة / كارت شخصي)</option>
+                <option value="qr-only">الكود فقط بإطار ملكي</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <span>اللوجو أو الصورة (تظهر بجانب الكود وفي الهيدر)</span>
+              <div class="upload-area" id="drop-zone">
+                <input type="file" id="logo-input" accept="image/png, image/jpeg, image/webp, image/svg+xml" hidden />
+                <div id="upload-placeholder" class="upload-empty">
+                  <span>+ اختر صورة أو لوجو</span>
+                </div>
+                <div id="upload-preview" class="upload-filled" style="display: none;">
+                  <img id="logo-thumb" src="" alt="Logo" />
+                  <span id="logo-name">logo.png</span>
+                  <button type="button" id="remove-logo" class="btn-del">حذف</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="sep" />
+
+        <!-- 03. الألوان والإعدادات المتقدمة -->
+        <div class="block">
+          <label class="block-label" data-i18n="step3">03. لوحة الألوان والإعدادات المتقدمة</label>
+          <div class="presets-grid">
+            <button type="button" class="preset-btn active" data-preset="champagne">
+              <span class="swatch" style="background: linear-gradient(135deg, #121212, #b48a3e);"></span>
+              أوبسيديان وذهبي
+            </button>
+            <button type="button" class="preset-btn" data-preset="velvet">
+              <span class="swatch" style="background: linear-gradient(135deg, #2b090e, #881337);"></span>
+              مخملي عنابي
+            </button>
+            <button type="button" class="preset-btn" data-preset="emerald">
+              <span class="swatch" style="background: linear-gradient(135deg, #042f2e, #0f766e);"></span>
+              زمرد ملكي
+            </button>
+            <button type="button" class="preset-btn" data-preset="midnight">
+              <span class="swatch" style="background: linear-gradient(135deg, #0f172a, #334155);"></span>
+              كحلي ليلي
+            </button>
+          </div>
+
+          <div class="grid-3 mt-14">
+            <div class="field">
+              <span>لون أساسي</span>
+              <div class="color-box">
+                <input type="color" id="qr-color-1" value="#121212" />
+                <code id="hex-1">#121212</code>
+              </div>
+            </div>
+            <div class="field">
+              <span>لون التدرج والإطار</span>
+              <div class="color-box">
+                <input type="color" id="qr-color-2" value="#b48a3e" />
+                <code id="hex-2">#B48A3E</code>
+              </div>
+            </div>
+            <div class="field">
+              <span>لون البطاقة</span>
+              <div class="color-box">
+                <input type="color" id="bg-color" value="#fcfbf8" />
+                <code id="hex-bg">#FCFBF8</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3 mt-14">
+            <div class="field">
+              <span>هندسة النقاط</span>
+              <select id="dots-style">
+                <option value="classy-rounded" selected>انسيابي فاخر</option>
+                <option value="dots">دوائر دقيقة</option>
+                <option value="extra-rounded">ناعم مستدير</option>
+                <option value="square">هندسي حاد</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>هندسة الزوايا</span>
+              <select id="corners-style">
+                <option value="extra-rounded" selected>إطار دائري</option>
+                <option value="dot">دائرة كاملة</option>
+                <option value="square">مربع كلاسيك</option>
+              </select>
+            </div>
+            <div class="field">
+              <span>دقة التصحيح (ECC)</span>
+              <select id="ecc-level">
+                <option value="M" selected>متوسطة (M — متوازنة)</option>
+                <option value="Q">عالية (Q)</option>
+                <option value="H">قصوى (H — للطباعة الصعبة)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- لوحة المعاينة والتحميل -->
+      <aside class="panel preview-panel">
+        <div class="preview-top">
+          <span class="live-dot"><i></i> معاينة فورية</span>
+          <span class="res-badge">300 DPI • PRINT READY</span>
+        </div>
+
+        <div class="stage" id="tilt-stage">
+          <canvas id="final-canvas"></canvas>
+        </div>
+
+        <div class="actions">
+          <button id="download-png" class="btn-luxury">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            تحميل صورة للطباعة (PNG)
+          </button>
+          <div class="grid-2">
+            <button id="download-pdf" class="btn-ghost">
+              تصدير ملف PDF
+            </button>
+            <button id="download-svg" class="btn-ghost">
+              فيكتور للمطابع (SVG)
+            </button>
+          </div>
+        </div>
+
+        <p class="hint">يعمل الكود مباشرة بدون وسطاء أو اشتراكات ولا يتوقف أبداً.</p>
+      </aside>
+
+    </main>
+
+    <!-- بانر البورتفوليو المتكامل والخدمات البرمجية -->
+    <section id="dev-services" class="container promo-wrap">
+      <div class="promo-box">
+        <div class="promo-info">
+          <span class="promo-pill">Othman Ventures • تطوير المواقع والأنظمة المتكاملة</span>
+          <h2>أو امتلك بورتفوليو متكاملاً وموقعاً إلكترونياً بتصميم خاص يعبر عن هويتك</h2>
+          <p>نُصمم ونُطور مواقع البورتفوليو الاحترافية، مواقع الشركات، المتاجر الإلكترونية، والمنصات الرقمية المخصصة بأعلى معايير الأداء والجمال البصري — اربط الـ QR الخاص بك بموقعك الرسمي اليوم.</p>
+        </div>
+        <div class="promo-cta">
+          <a href="https://amr-othman-portfolio.vercel.app" target="_blank" class="btn-wa">
+            استكشف البورتفوليو الخاص بي ↗
+          </a>
+          <a href="https://wa.me/201009694831?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%D9%85.%20%D8%B9%D9%85%D8%B1%D9%88%D8%8C%20%D8%B4%D9%81%D8%AA%20%D9%85%D9%86%D8%B5%D8%A9%20QR%20Atelier%20%D9%88%D8%A7%D9%84%D8%A8%D9%88%D8%B1%D8%AA%D9%81%D9%88%D9%84%D9%8A%D9%88%20%D8%A8%D8%AA%D8%A7%D8%B9%D9%83%20%D9%88%D8%AD%D8%A7%D8%A8%D8%A8%20%D8%A3%D8%B5%D9%85%D9%85%20%D9%85%D9%88%D9%82%D8%B9%20/%20%D8%A8%D9%88%D8%B1%D8%AA%D9%81%D9%88%D9%84%D9%8A%D9%88%20%D8%AE%D8%A7%D8%B5%20%D8%A8%D9%8A%D8%A7." target="_blank" class="btn-port">
+            اطلب موقعك عبر واتساب
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="container">
+        صُمم وطُوّر بواسطة <a href="https://amr-othman-portfolio.vercel.app" target="_blank">Amr Othman — Full-Stack Engineer</a> • متاح مجاناً للجميع.
+      </div>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

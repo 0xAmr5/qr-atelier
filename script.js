@@ -1,0 +1,711 @@
+// =========================================================
+// 1. وضع عرض البروفايل (عند مسح QR البطاقة الشخصية)
+// =========================================================
+function checkBioViewerMode() {
+  const hash = window.location.hash;
+  if (!hash || !hash.startsWith("#bio=")) return false;
+
+  try {
+    const encoded = hash.replace("#bio=", "");
+    const jsonStr = decodeURIComponent(escape(atob(encoded)));
+    const data = JSON.parse(jsonStr);
+
+    document.getElementById("studio-app").style.display = "none";
+    document.getElementById("bio-viewer").style.display = "flex";
+
+    const c1 = data.c1 || "#121212";
+    const c2 = data.c2 || "#b48a3e";
+    document.getElementById("bio-accent-bar").style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+    document.getElementById("bio-view-role").style.color = c2;
+
+    document.title = `${data.n || "بطاقة رقمية"} — QR Atelier`;
+    document.getElementById("bio-view-name").textContent = data.n || "بطاقة تواصل رقمية";
+    document.getElementById("bio-view-role").textContent = data.r || "";
+    document.getElementById("bio-view-about").textContent = data.a || "";
+
+    const quickBox = document.getElementById("bio-quick-actions");
+    quickBox.innerHTML = "";
+    if (data.p) {
+      quickBox.innerHTML += `<a href="tel:${data.p}" class="bio-quick-btn bio-quick-call">اتصال هاتفي</a>`;
+    }
+    if (data.w) {
+      const cleanWa = data.w.replace(/[^0-9]/g, "");
+      quickBox.innerHTML += `<a href="https://wa.me/${cleanWa}" target="_blank" class="bio-quick-btn bio-quick-wa">واتساب مباشر</a>`;
+    }
+
+    // زر تحميل جهة الاتصال (.vcf)
+    if (data.n || data.p) {
+      const vcfBtn = document.getElementById("save-vcf-btn");
+      vcfBtn.style.display = "inline-flex";
+      vcfBtn.addEventListener("click", () => {
+        const vcfLines = [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          `FN:${data.n || "Contact"}`,
+          data.r ? `TITLE:${data.r}` : "",
+          data.p ? `TEL;TYPE=CELL:${data.p}` : "",
+          data.web ? `URL:${formatUrl(data.web)}` : "",
+          "END:VCARD"
+        ].filter(Boolean).join("\n");
+
+        const blob = new Blob([vcfLines], { type: "text/vcard;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${(data.n || "contact").replace(/\s+/g, "_")}.vcf`;
+        link.click();
+      });
+    }
+
+    const linksBox = document.getElementById("bio-links-list");
+    linksBox.innerHTML = "";
+    const links = [];
+    if (data.ig) links.push({ label: "Instagram • إنستجرام", url: formatUrl(data.ig) });
+    if (data.fb) links.push({ label: "Facebook • فيسبوك", url: formatUrl(data.fb) });
+    if (data.li) links.push({ label: "LinkedIn / TikTok", url: formatUrl(data.li) });
+    if (data.web) links.push({ label: "الموقع الإلكتروني / البورتفوليو", url: formatUrl(data.web) });
+    if (Array.isArray(data.cl)) {
+      data.cl.forEach((item) => {
+        if (item.t && item.u) links.push({ label: item.t, url: formatUrl(item.u) });
+      });
+    }
+
+    links.forEach((lnk) => {
+      const a = document.createElement("a");
+      a.className = "bio-link-item";
+      a.href = lnk.url;
+      a.target = "_blank";
+      a.innerHTML = `<span>${lnk.label}</span><span>↗</span>`;
+      linksBox.appendChild(a);
+    });
+
+    return true;
+  } catch (err) {
+    console.error("Invalid bio data", err);
+    return false;
+  }
+}
+
+function formatUrl(url) {
+  if (!url) return "#";
+  return url.startsWith("http://") || url.startsWith("https://") ? url : `https://${url}`;
+}
+
+// =========================================================
+// 2. منطق الاستوديو الرئيسي
+// =========================================================
+if (!checkBioViewerMode()) {
+  const modeTabs = document.querySelectorAll(".mode-tab");
+  const modeContents = {
+    url: document.getElementById("mode-url"),
+    bio: document.getElementById("mode-bio"),
+    wifi: document.getElementById("mode-wifi")
+  };
+
+  const qrUrlInput = document.getElementById("qr-url");
+  const bioNameInput = document.getElementById("bio-name");
+  const bioRoleInput = document.getElementById("bio-role");
+  const bioAboutInput = document.getElementById("bio-about");
+  const bioPhoneInput = document.getElementById("bio-phone");
+  const bioWaInput = document.getElementById("bio-whatsapp");
+  const bioIgInput = document.getElementById("bio-instagram");
+  const bioFbInput = document.getElementById("bio-facebook");
+  const bioLiInput = document.getElementById("bio-linkedin");
+  const bioWebInput = document.getElementById("bio-website");
+
+  const customLinksList = document.getElementById("custom-links-list");
+  const addCustomLinkBtn = document.getElementById("add-custom-link");
+  const previewBioBtn = document.getElementById("preview-bio-btn");
+  const copyBioLinkBtn = document.getElementById("copy-bio-link");
+
+  const wifiSsidInput = document.getElementById("wifi-ssid");
+  const wifiPassInput = document.getElementById("wifi-pass");
+  const wifiTypeSelect = document.getElementById("wifi-type");
+
+  const cardTitleInput = document.getElementById("card-title");
+  const cardSubtitleInput = document.getElementById("card-subtitle");
+  const cardLayoutSelect = document.getElementById("card-layout");
+
+  const color1Input = document.getElementById("qr-color-1");
+  const color2Input = document.getElementById("qr-color-2");
+  const bgColorInput = document.getElementById("bg-color");
+  const hex1 = document.getElementById("hex-1");
+  const hex2 = document.getElementById("hex-2");
+  const hexBg = document.getElementById("hex-bg");
+  const dotsStyleSelect = document.getElementById("dots-style");
+  const cornersStyleSelect = document.getElementById("corners-style");
+  const eccLevelSelect = document.getElementById("ecc-level");
+  const presetBtns = document.querySelectorAll(".preset-btn");
+
+  const dropZone = document.getElementById("drop-zone");
+  const logoInput = document.getElementById("logo-input");
+  const uploadPlaceholder = document.getElementById("upload-placeholder");
+  const uploadPreview = document.getElementById("upload-preview");
+  const logoThumb = document.getElementById("logo-thumb");
+  const logoName = document.getElementById("logo-name");
+  const removeLogoBtn = document.getElementById("remove-logo");
+
+  const headerLogoImg = document.getElementById("header-logo-img");
+  const defaultMonogram = document.getElementById("default-monogram");
+  const headerBrandName = document.getElementById("header-brand-name");
+  const dynamicFavicon = document.getElementById("dynamic-favicon");
+
+  const tiltStage = document.getElementById("tilt-stage");
+  const finalCanvas = document.getElementById("final-canvas");
+  const downloadPngBtn = document.getElementById("download-png");
+  const downloadPdfBtn = document.getElementById("download-pdf");
+  const downloadSvgBtn = document.getElementById("download-svg");
+  const resetAllBtn = document.getElementById("reset-all-btn");
+  const langToggleBtn = document.getElementById("lang-toggle");
+
+  let currentMode = "url";
+  let sideImageObj = null;
+  let currentLang = "ar";
+
+  const THEMES = {
+    champagne: { c1: "#121212", c2: "#b48a3e", bg: "#fcfbf8" },
+    velvet:    { c1: "#2b090e", c2: "#881337", bg: "#fdfafb" },
+    emerald:   { c1: "#042f2e", c2: "#0f766e", bg: "#f8fbfa" },
+    midnight:  { c1: "#0f172a", c2: "#334155", bg: "#f8fafc" }
+  };
+
+  // تبديل اللغة AR / EN
+  const I18N = {
+    ar: {
+      subtitle: "استوديو تصميم البطاقات الرقمية وأكواد الطباعة الفاخرة",
+      nav_portfolio: "نموذج بورتفوليو حي",
+      nav_cta: "اطلب موقعك الخاص",
+      step1: "01. اختر نوع الاستخدام",
+      reset: "إعادة ضبط",
+      mode_url: "رابط مباشر / منيو",
+      mode_bio: "بطاقة شخصية وسوشيال (Bio)",
+      mode_wifi: "واي فاي (Wi-Fi)",
+      url_label: "الرابط المستهدف (موقع، بورتفوليو، منيو، خريطة)",
+      bio_hint: "توليد صفحة روابط فاخرة تفتح فوراً عند المسح",
+      step2: "02. تخصيص البطاقة المطبوعة والهوية",
+      step3: "03. لوحة الألوان والإعدادات المتقدمة"
+    },
+    en: {
+      subtitle: "Luxury Digital Cards & Print-Ready QR Studio",
+      nav_portfolio: "Live Portfolio Demo",
+      nav_cta: "Build Your Website",
+      step1: "01. Select QR Purpose",
+      reset: "Reset",
+      mode_url: "Direct Link / Menu",
+      mode_bio: "Digital Bio & Socials",
+      mode_wifi: "Wi-Fi Access",
+      url_label: "Destination URL (Website, Portfolio, Menu, Maps)",
+      bio_hint: "Generates a bespoke Link-in-Bio page on scan",
+      step2: "02. Print Card & Identity",
+      step3: "03. Palette & Advanced Geometry"
+    }
+  };
+
+  langToggleBtn.addEventListener("click", () => {
+    currentLang = currentLang === "ar" ? "en" : "ar";
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+    langToggleBtn.textContent = currentLang === "ar" ? "EN" : "عربي";
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.dataset.i18n;
+      if (I18N[currentLang][key]) el.textContent = I18N[currentLang][key];
+    });
+  });
+
+  // تأثير حركة 3D ناعمة على الكارت في المعاينة
+  tiltStage.addEventListener("mousemove", (e) => {
+    const rect = tiltStage.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    finalCanvas.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`;
+  });
+
+  tiltStage.addEventListener("mouseleave", () => {
+    finalCanvas.style.transform = "rotateY(0deg) rotateX(0deg)";
+  });
+
+  const qrCode = new QRCodeStyling({
+    width: 900,
+    height: 900,
+    type: "canvas",
+    data: "https://amr-othman-portfolio.vercel.app",
+    margin: 8,
+    dotsOptions: {
+      type: "classy-rounded",
+      gradient: {
+        type: "linear",
+        rotation: 0.785,
+        colorStops: [
+          { offset: 0, color: color1Input.value },
+          { offset: 1, color: color2Input.value }
+        ]
+      }
+    },
+    cornersSquareOptions: { color: color1Input.value, type: "extra-rounded" },
+    cornersDotOptions: { color: color2Input.value, type: "dot" },
+    backgroundOptions: { color: "transparent" },
+    qrOptions: { errorCorrectionLevel: "M" }
+  });
+
+  function buildBioShareUrl() {
+    const customLinks = [];
+    document.querySelectorAll(".custom-link-row").forEach((row) => {
+      const t = row.querySelector(".cl-title").value.trim();
+      const u = row.querySelector(".cl-url").value.trim();
+      if (t && u) customLinks.push({ t, u });
+    });
+
+    const payloadObj = {
+      n: bioNameInput.value.trim(),
+      r: bioRoleInput.value.trim(),
+      a: bioAboutInput.value.trim(),
+      p: bioPhoneInput.value.trim(),
+      w: bioWaInput.value.trim(),
+      ig: bioIgInput.value.trim(),
+      fb: bioFbInput.value.trim(),
+      li: bioLiInput.value.trim(),
+      web: bioWebInput.value.trim(),
+      cl: customLinks,
+      c1: color1Input.value,
+      c2: color2Input.value
+    };
+
+    const jsonStr = JSON.stringify(payloadObj);
+    const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+    const baseUrl = window.location.origin + window.location.pathname;
+    return `${baseUrl}#bio=${encoded}`;
+  }
+
+  function buildQrPayload() {
+    if (currentMode === "url") {
+      return qrUrlInput.value.trim() || "https://amr-othman-portfolio.vercel.app";
+    }
+    if (currentMode === "bio") {
+      return buildBioShareUrl();
+    }
+    if (currentMode === "wifi") {
+      const ssid = wifiSsidInput.value.trim() || "Guest_WiFi";
+      const pass = wifiPassInput.value.trim();
+      const type = wifiTypeSelect.value;
+      return `WIFI:T:${type};S:${ssid};P:${pass};;`;
+    }
+  }
+
+  addCustomLinkBtn.addEventListener("click", () => {
+    const row = document.createElement("div");
+    row.className = "custom-link-row";
+    row.innerHTML = `
+      <input type="text" class="cl-title" placeholder="اسم الرابط (مثلاً: GitHub)" />
+      <input type="text" class="cl-url ltr-input" placeholder="https://..." />
+      <button type="button" class="btn-remove-row">×</button>
+    `;
+    row.querySelector(".btn-remove-row").addEventListener("click", () => {
+      row.remove();
+      renderCard();
+    });
+    row.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", renderCard));
+    customLinksList.appendChild(row);
+  });
+
+  previewBioBtn.addEventListener("click", () => {
+    window.open(buildBioShareUrl(), "_blank");
+  });
+
+  copyBioLinkBtn.addEventListener("click", () => {
+    navigator.clipboard.writeText(buildBioShareUrl()).then(() => {
+      const orig = copyBioLinkBtn.textContent;
+      copyBioLinkBtn.textContent = "تم النسخ ✓";
+      setTimeout(() => (copyBioLinkBtn.textContent = orig), 1800);
+    });
+  });
+
+  async function renderCard() {
+    const payload = buildQrPayload();
+    const c1 = color1Input.value;
+    const c2 = color2Input.value;
+    const bg = bgColorInput.value;
+    const title = cardTitleInput.value.trim();
+    const subtitle = cardSubtitleInput.value.trim();
+    const layout = cardLayoutSelect.value;
+
+    hex1.textContent = c1.toUpperCase();
+    hex2.textContent = c2.toUpperCase();
+    hexBg.textContent = bg.toUpperCase();
+    headerBrandName.textContent = title || "QR Atelier";
+
+    qrCode.update({
+      data: payload,
+      dotsOptions: {
+        type: dotsStyleSelect.value,
+        gradient: {
+          type: "linear",
+          rotation: 0.785,
+          colorStops: [
+            { offset: 0, color: c1 },
+            { offset: 1, color: c2 }
+          ]
+        }
+      },
+      cornersSquareOptions: { color: c1, type: cornersStyleSelect.value },
+      cornersDotOptions: { color: c2, type: cornersStyleSelect.value === "square" ? "square" : "dot" },
+      qrOptions: { errorCorrectionLevel: eccLevelSelect.value }
+    });
+
+    const qrBlob = await qrCode.getRawData("png");
+    const qrBitmap = await createImageBitmap(qrBlob);
+    const ctx = finalCanvas.getContext("2d");
+
+    if (layout === "qr-only") {
+      const size = 1150;
+      finalCanvas.width = size;
+      finalCanvas.height = size;
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+      drawHauteCoutureFrame(ctx, size, size, c2);
+
+      const qrSize = 860;
+      const offset = (size - qrSize) / 2;
+      ctx.drawImage(qrBitmap, offset, offset, qrSize, qrSize);
+      saveDraftToLocal();
+      return;
+    }
+
+    if (layout === "vertical") {
+      const cardW = 1050;
+      const cardH = 1520;
+      finalCanvas.width = cardW;
+      finalCanvas.height = cardH;
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cardW, cardH);
+      drawHauteCoutureFrame(ctx, cardW, cardH, c2);
+
+      let cursorY = 120;
+      if (sideImageObj) {
+        const scale = Math.min(280 / sideImageObj.width, 180 / sideImageObj.height);
+        const w = sideImageObj.width * scale;
+        const h = sideImageObj.height * scale;
+        ctx.drawImage(sideImageObj, (cardW - w) / 2, cursorY, w, h);
+        cursorY += h + 55;
+      } else {
+        cursorY += 40;
+      }
+
+      if (title) {
+        ctx.fillStyle = c1;
+        ctx.font = "800 56px 'Cairo', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(title, cardW / 2, cursorY);
+        cursorY += 75;
+      }
+
+      const qrBox = 640;
+      const qrX = (cardW - qrBox) / 2;
+      const qrY = cursorY + 10;
+      drawQrPedestal(ctx, qrX, qrY, qrBox, c2);
+      ctx.drawImage(qrBitmap, qrX, qrY, qrBox, qrBox);
+      cursorY = qrY + qrBox + 95;
+
+      if (subtitle) {
+        drawScanPill(ctx, cardW / 2, cursorY, subtitle, c1, c2, 720);
+      }
+      saveDraftToLocal();
+      return;
+    }
+
+    const cardW = 1680;
+    const cardH = 940;
+    finalCanvas.width = cardW;
+    finalCanvas.height = cardH;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cardW, cardH);
+    drawHauteCoutureFrame(ctx, cardW, cardH, c2);
+
+    const qrBoxSize = 670;
+    const qrX = 110;
+    const qrY = (cardH - qrBoxSize) / 2;
+    drawQrPedestal(ctx, qrX, qrY, qrBoxSize, c2);
+    ctx.drawImage(qrBitmap, qrX, qrY, qrBoxSize, qrBoxSize);
+
+    const divX = 875;
+    const lineGrad = ctx.createLinearGradient(0, 140, 0, cardH - 140);
+    lineGrad.addColorStop(0, "transparent");
+    lineGrad.addColorStop(0.5, hexToRgba(c2, 0.4));
+    lineGrad.addColorStop(1, "transparent");
+    ctx.strokeStyle = lineGrad;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(divX, 140);
+    ctx.lineTo(divX, cardH - 140);
+    ctx.stroke();
+
+    const rightCenterX = 1245;
+    let totalRightHeight = 0;
+    let imgDrawW = 0, imgDrawH = 0;
+
+    if (sideImageObj) {
+      const scale = Math.min(360 / sideImageObj.width, 250 / sideImageObj.height);
+      imgDrawW = sideImageObj.width * scale;
+      imgDrawH = sideImageObj.height * scale;
+      totalRightHeight += imgDrawH + 45;
+    }
+    if (title) totalRightHeight += 80;
+    if (subtitle) totalRightHeight += 84;
+
+    let currentY = (cardH - totalRightHeight) / 2;
+
+    if (sideImageObj) {
+      const imgX = rightCenterX - imgDrawW / 2;
+      ctx.save();
+      roundRect(ctx, imgX - 18, currentY - 18, imgDrawW + 36, imgDrawH + 36, 24);
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0,0,0,0.05)";
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.drawImage(sideImageObj, imgX, currentY, imgDrawW, imgDrawH);
+      currentY += imgDrawH + 65;
+    }
+
+    if (title) {
+      ctx.fillStyle = c1;
+      ctx.font = "800 60px 'Cairo', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(title, rightCenterX, currentY + 15);
+      currentY += 90;
+    }
+
+    if (subtitle) {
+      drawScanPill(ctx, rightCenterX, currentY + 35, subtitle, c1, c2, 640);
+    }
+
+    saveDraftToLocal();
+  }
+
+  function drawQrPedestal(ctx, x, y, size, accent) {
+    ctx.save();
+    roundRect(ctx, x - 24, y - 24, size + 48, size + 48, 34);
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "rgba(18, 18, 18, 0.07)";
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = hexToRgba(accent, 0.28);
+    ctx.lineWidth = 3;
+    roundRect(ctx, x - 24, y - 24, size + 48, size + 48, 34);
+    ctx.stroke();
+  }
+
+  function drawScanPill(ctx, centerX, centerY, text, c1, c2, maxW) {
+    ctx.font = "700 36px 'Cairo', sans-serif";
+    const textW = ctx.measureText(text).width;
+    const pillW = Math.min(maxW, textW + 110);
+    const pillH = 84;
+    const pillX = centerX - pillW / 2;
+    const pillY = centerY - pillH / 2;
+
+    const grad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY);
+    grad.addColorStop(0, c1);
+    grad.addColorStop(1, c2);
+
+    ctx.fillStyle = grad;
+    roundRect(ctx, pillX, pillY, pillW, pillH, 42);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, centerX, centerY + 3);
+  }
+
+  function drawHauteCoutureFrame(ctx, w, h, accent) {
+    ctx.strokeStyle = hexToRgba(accent, 0.38);
+    ctx.lineWidth = 4;
+    ctx.strokeRect(30, 30, w - 60, h - 60);
+
+    ctx.strokeStyle = hexToRgba(accent, 0.16);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(46, 46, w - 92, h - 92);
+
+    const len = 36, pad = 30;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 7;
+
+    ctx.beginPath(); ctx.moveTo(pad, pad + len); ctx.lineTo(pad, pad); ctx.lineTo(pad + len, pad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w - pad - len, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + len); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad, h - pad - len); ctx.lineTo(pad, h - pad); ctx.lineTo(pad + len, h - pad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w - pad - len, h - pad); ctx.lineTo(w - pad, h - pad); ctx.lineTo(w - pad, h - pad - len); ctx.stroke();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function hexToRgba(hex, alpha) {
+    hex = hex.replace("#", "");
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function saveDraftToLocal() {
+    const draft = {
+      url: qrUrlInput.value,
+      cardTitle: cardTitleInput.value,
+      cardSubtitle: cardSubtitleInput.value,
+      layout: cardLayoutSelect.value,
+      c1: color1Input.value,
+      c2: color2Input.value,
+      bg: bgColorInput.value
+    };
+    localStorage.setItem("qr_atelier_draft", JSON.stringify(draft));
+  }
+
+  function loadDraftFromLocal() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("qr_atelier_draft"));
+      if (!saved) return;
+      if (saved.url) qrUrlInput.value = saved.url;
+      if (typeof saved.cardTitle === "string") cardTitleInput.value = saved.cardTitle;
+      if (saved.cardSubtitle) cardSubtitleInput.value = saved.cardSubtitle;
+      if (saved.layout) cardLayoutSelect.value = saved.layout;
+      if (saved.c1) color1Input.value = saved.c1;
+      if (saved.c2) color2Input.value = saved.c2;
+      if (saved.bg) bgColorInput.value = saved.bg;
+    } catch (e) {}
+  }
+
+  resetAllBtn.addEventListener("click", () => {
+    localStorage.removeItem("qr_atelier_draft");
+    location.reload();
+  });
+
+  modeTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      modeTabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      currentMode = tab.dataset.mode;
+
+      Object.keys(modeContents).forEach((k) => {
+        modeContents[k].style.display = k === currentMode ? "block" : "none";
+      });
+
+      if (currentMode === "bio") {
+        cardSubtitleInput.value = "امسح الكود لتصفح حساباتي والتواصل";
+      } else if (currentMode === "wifi") {
+        cardSubtitleInput.value = "امسح الكود للاتصال بالواي فاي";
+      } else {
+        cardSubtitleInput.value = "امسح الكود للوصول السريع";
+      }
+      renderCard();
+    });
+  });
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      presetBtns.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const theme = THEMES[btn.dataset.preset];
+      color1Input.value = theme.c1;
+      color2Input.value = theme.c2;
+      bgColorInput.value = theme.bg;
+      renderCard();
+    });
+  });
+
+  document.querySelectorAll("input, textarea, select").forEach((el) => {
+    if (el.type !== "file") {
+      el.addEventListener("input", renderCard);
+      el.addEventListener("change", renderCard);
+    }
+  });
+
+  dropZone.addEventListener("click", (e) => {
+    if (e.target !== removeLogoBtn) logoInput.click();
+  });
+
+  logoInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target.result;
+      const img = new Image();
+      img.onload = () => {
+        sideImageObj = img;
+        logoThumb.src = dataUrl;
+        logoName.textContent = file.name;
+        uploadPlaceholder.style.display = "none";
+        uploadPreview.style.display = "flex";
+
+        headerLogoImg.src = dataUrl;
+        headerLogoImg.style.display = "block";
+        defaultMonogram.style.display = "none";
+        dynamicFavicon.href = dataUrl;
+
+        renderCard();
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  removeLogoBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    sideImageObj = null;
+    logoInput.value = "";
+    uploadPlaceholder.style.display = "block";
+    uploadPreview.style.display = "none";
+
+    headerLogoImg.style.display = "none";
+    headerLogoImg.src = "";
+    defaultMonogram.style.display = "block";
+
+    renderCard();
+  });
+
+  downloadPngBtn.addEventListener("click", () => {
+    const link = document.createElement("a");
+    link.download = `QR-Atelier-${Date.now()}.png`;
+    link.href = finalCanvas.toDataURL("image/png", 1.0);
+    link.click();
+  });
+
+  downloadPdfBtn.addEventListener("click", () => {
+    const { jsPDF } = window.jspdf;
+    const isHorizontal = finalCanvas.width > finalCanvas.height;
+    const pdf = new jsPDF({
+      orientation: isHorizontal ? "landscape" : "portrait",
+      unit: "px",
+      format: [finalCanvas.width, finalCanvas.height]
+    });
+    const imgData = finalCanvas.toDataURL("image/png", 1.0);
+    pdf.addImage(imgData, "PNG", 0, 0, finalCanvas.width, finalCanvas.height);
+    pdf.save(`QR-Atelier-Print-${Date.now()}.pdf`);
+  });
+
+  downloadSvgBtn.addEventListener("click", () => {
+    qrCode.download({ name: "qr-vector", extension: "svg" });
+  });
+
+  document.fonts.ready.then(() => {
+    loadDraftFromLocal();
+    renderCard();
+  });
+}
