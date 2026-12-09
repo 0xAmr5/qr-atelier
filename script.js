@@ -1,5 +1,5 @@
 // =========================================================
-// مساعدات عامة (Toast + تحويل الاسم العربي لإنجليزي Slug + ضغط الصورة)
+// مساعدات عامة (Toast + تحويل الاسم العربي لإنجليزي Slug)
 // =========================================================
 function showToast(msg) {
   const el = document.getElementById("toast-msg");
@@ -9,7 +9,7 @@ function showToast(msg) {
   setTimeout(() => el.classList.remove("show"), 2400);
 }
 
-// تحويل الاسم العربي إلى إنجليزي نظيف للرابط (مثال: عمرو عثمان -> amr-othman)
+// تحويل الاسم العربي إلى إنجليزي نظيف للرابط
 function arabicToEnglishSlug(text) {
   if (!text) return "digital-card";
   const map = {
@@ -18,17 +18,21 @@ function arabicToEnglishSlug(text) {
     "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a",
     "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n",
     "ه": "h", "ة": "a", "و": "o", "ؤ": "o", "ي": "y", "ى": "a", "ئ": "e",
+    "مهندس": "", "م": "", "م.": "", "دكتور": "dr", "د": "dr",
     "عمرو": "amr", "عثمان": "othman", "محمد": "mohamed", "احمد": "ahmed",
     "أحمد": "ahmed", "محمود": "mahmoud", "علي": "ali", "حسن": "hassan",
     "حسين": "hussein", "ابراهيم": "ibrahim", "إبراهيم": "ibrahim", "مصطفى": "mostafa",
+    "فتوح": "fotouh", "عبدالمجيد": "abdelmageed", "عبد": "abdel", "المجيد": "mageed",
     "ملك": "malak", "دارين": "dareen", "يوسف": "youssef", "عمر": "omar"
   };
 
   let words = text.trim().toLowerCase().split(/\s+/);
-  let convertedWords = words.map((word) => {
-    if (map[word]) return map[word];
-    return word.split("").map((ch) => map[ch] !== undefined ? map[ch] : ch).join("");
-  });
+  let convertedWords = words
+    .map((word) => {
+      if (map[word] !== undefined) return map[word];
+      return word.split("").map((ch) => (map[ch] !== undefined ? map[ch] : ch)).join("");
+    })
+    .filter(Boolean);
 
   const slug = convertedWords
     .join("-")
@@ -44,7 +48,7 @@ function formatEgyptPhone(raw) {
   if (!raw) return "";
   let digits = raw.replace(/[^0-9+]/g, "");
   if (digits.startsWith("01") && digits.length === 11) {
-    return "2" + digits; // 2010...
+    return "2" + digits;
   }
   return digits.replace("+", "");
 }
@@ -54,7 +58,6 @@ function formatUrl(url) {
   return url.startsWith("http://") || url.startsWith("https://") ? url : `https://${url}`;
 }
 
-// اختصار وفك اختصار الروابط الشائعة لتقليل طول اللينك لأقصى حد
 function compactUrl(u) {
   if (!u) return "";
   return u
@@ -79,14 +82,16 @@ function expandUrl(u) {
 }
 
 // =========================================================
-// 1. وضع عرض البطاقة التعريفية (VIP Viewer)
+// 1. وضع عرض البطاقة التعريفية (VIP Viewer & Clean Slugs)
 // =========================================================
 function checkBioViewerMode() {
   const hash = window.location.hash;
   if (!hash || hash.length < 2) return false;
 
-  // 1) اختصار VIP نظيف باسم عمرو عثمان مباشرة: #amr-othman
-  if (hash.toLowerCase() === "#amr-othman") {
+  const cleanHash = hash.toLowerCase();
+
+  // 1) اختصار VIP — عمرو عثمان: #amr-othman
+  if (cleanHash === "#amr-othman") {
     renderBioScreen({
       n: "Amr Othman",
       r: "Full-Stack Software Engineer",
@@ -105,7 +110,24 @@ function checkBioViewerMode() {
     return true;
   }
 
-  // 2) قراءة الرابط القصير المضغوط: #slug?d=... أو #bio=...
+  // 2) اختصار VIP — مهندس فتوح عبدالمجيد إبراهيم: #fotouh-abdelmageed
+  if (cleanHash === "#fotouh-abdelmageed") {
+    renderBioScreen({
+      n: "م. فتوح عبدالمجيد إبراهيم",
+      r: "مهندس إنشاءات معمارية ومدنية • قاضي عرفي",
+      a: "مهندس متخصص في التصميم والتنفيذ للإنشاءات المعمارية والمدنية وإدارة المشروعات الهندسية بأعلى معايير الجودة، وقاضي عرفي محكّم في فض المنازعات والإصلاح المجتمعي وتحقيق التراضي.",
+      p: "01207118118",
+      w: "01067107600",
+      vf: "01067107600",
+      ip: "01207118118",
+      fb: "https://www.facebook.com/share/1/V8",
+      c1: "#121212",
+      c2: "#b48a3e"
+    });
+    return true;
+  }
+
+  // 3) قراءة الروابط المضغوطة: #slug?d=... أو #bio=...
   try {
     let encoded = "";
     if (hash.includes("?d=")) {
@@ -116,7 +138,6 @@ function checkBioViewerMode() {
       return false;
     }
 
-    // استرجاع Base64 URL-safe
     const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
     const jsonStr = decodeURIComponent(escape(atob(b64)));
     const data = JSON.parse(jsonStr);
@@ -138,7 +159,6 @@ function renderBioScreen(data) {
   document.getElementById("bio-accent-bar").style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
   document.getElementById("bio-view-role").style.color = c2;
 
-  // الصورة الشخصية إن وُجدت
   if (data.av) {
     const avWrap = document.getElementById("bio-avatar-wrap");
     const avImg = document.getElementById("bio-avatar-img");
@@ -195,7 +215,6 @@ function renderBioScreen(data) {
   if (data.ip || data.vf) {
     payWrap.style.display = "block";
 
-    // زر InstaPay
     if (data.ip) {
       const ipVal = data.ip.trim();
       const ipBtn = document.createElement("button");
@@ -208,19 +227,16 @@ function renderBioScreen(data) {
       ipBtn.onclick = () => {
         navigator.clipboard?.writeText(ipVal);
         showToast(`تم نسخ حساب InstaPay (${ipVal}) — جاري فتح التطبيق`);
-        // محاولة فتح رابط إنستاباي الرسمي أو التطبيق
         const cleanHandle = ipVal.replace("@instapay", "");
         window.open(`https://ipn.eg/S/${encodeURIComponent(cleanHandle)}/instapay/000000`, "_blank");
       };
       payGrid.appendChild(ipBtn);
     }
 
-    // زر Vodafone Cash
     if (data.vf) {
       const vfNum = data.vf.replace(/[^0-9]/g, "");
       const vfBtn = document.createElement("a");
       vfBtn.className = "pay-btn pay-btn-vfcash";
-      // كود USSD للتحويل السريع *9*7*رقم# مع نسخ الرقم للحافظة
       vfBtn.href = `tel:*9*7*${vfNum}%23`;
       vfBtn.innerHTML = `
         <span>تحويل Vodafone Cash ↗</span>
@@ -283,7 +299,6 @@ if (!checkBioViewerMode()) {
   const bioWebInput = document.getElementById("bio-website");
   const shortLinkDisplay = document.getElementById("short-link-display");
 
-  // عناصر الصورة الشخصية للـ Bio
   const avatarDropZone = document.getElementById("avatar-drop-zone");
   const avatarInput = document.getElementById("avatar-input");
   const avatarPlaceholder = document.getElementById("avatar-placeholder");
@@ -349,16 +364,22 @@ if (!checkBioViewerMode()) {
     midnight:  { c1: "#0f172a", c2: "#334155", bg: "#f8fafc" }
   };
 
-  // بناء الرابط القصير المضغوط باسم الشخص بالإنجليزي
   function buildBioShareUrl() {
     const rawName = bioNameInput.value.trim();
     const slug = arabicToEnglishSlug(rawName);
     const baseUrl = window.location.origin + window.location.pathname;
 
-    // إذا كان الاسم عمرو عثمان ولم يرفع صورة مخصصة، نستخدم الاختصار النظيف #amr-othman
+    // اختصار نظيف لعمرو عثمان
     if (slug === "amr-othman" && !compressedAvatarDataUrl && !bioAboutInput.value.trim()) {
       const cleanShort = `${baseUrl}#amr-othman`;
       if (shortLinkDisplay) shortLinkDisplay.textContent = `/#amr-othman`;
+      return cleanShort;
+    }
+
+    // اختصار نظيف للمهندس فتوح عبدالمجيد إبراهيم
+    if (slug.startsWith("fotouh-abdelmageed") && !compressedAvatarDataUrl) {
+      const cleanShort = `${baseUrl}#fotouh-abdelmageed`;
+      if (shortLinkDisplay) shortLinkDisplay.textContent = `/#fotouh-abdelmageed`;
       return cleanShort;
     }
 
@@ -369,7 +390,6 @@ if (!checkBioViewerMode()) {
       if (t && u) customLinks.push({ t, u: compactUrl(u) });
     });
 
-    // حذف الحقول الفارغة لتقليص طول الرابط لأقصى درجة
     const compactObj = {};
     if (rawName) compactObj.n = rawName;
     if (bioRoleInput.value.trim()) compactObj.r = bioRoleInput.value.trim();
@@ -415,7 +435,6 @@ if (!checkBioViewerMode()) {
     }
   }
 
-  // ضغط الصورة الشخصية إلى 110x110px بصيغة WebP لتبقى خفيفة جداً جوه الرابط
   avatarDropZone.addEventListener("click", (e) => {
     if (e.target !== removeAvatarBtn) avatarInput.click();
   });
@@ -434,7 +453,6 @@ if (!checkBioViewerMode()) {
         canvas.height = size;
         const ctx = canvas.getContext("2d");
 
-        // قص مربع من المنتصف (Center Crop)
         const minSide = Math.min(img.width, img.height);
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
@@ -461,7 +479,6 @@ if (!checkBioViewerMode()) {
     renderCard();
   });
 
-  // تبديل اللغة AR / EN
   const I18N = {
     ar: {
       subtitle: "استوديو تصميم البطاقات الرقمية وأكواد الطباعة الفاخرة",
@@ -923,3 +940,4 @@ if (!checkBioViewerMode()) {
     renderCard();
   });
 }
+٩
