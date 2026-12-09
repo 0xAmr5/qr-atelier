@@ -1,93 +1,261 @@
 // =========================================================
-// 1. وضع عرض البروفايل (عند مسح QR البطاقة الشخصية)
+// مساعدات عامة (Toast + تحويل الاسم العربي لإنجليزي Slug + ضغط الصورة)
 // =========================================================
-function checkBioViewerMode() {
-  const hash = window.location.hash;
-  if (!hash || !hash.startsWith("#bio=")) return false;
+function showToast(msg) {
+  const el = document.getElementById("toast-msg");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2400);
+}
 
-  try {
-    const encoded = hash.replace("#bio=", "");
-    const jsonStr = decodeURIComponent(escape(atob(encoded)));
-    const data = JSON.parse(jsonStr);
+// تحويل الاسم العربي إلى إنجليزي نظيف للرابط (مثال: عمرو عثمان -> amr-othman)
+function arabicToEnglishSlug(text) {
+  if (!text) return "digital-card";
+  const map = {
+    "أ": "a", "إ": "e", "آ": "a", "ا": "a", "ب": "b", "ت": "t", "ث": "th",
+    "ج": "g", "ح": "h", "خ": "kh", "د": "d", "ذ": "z", "ر": "r", "ز": "z",
+    "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a",
+    "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n",
+    "ه": "h", "ة": "a", "و": "o", "ؤ": "o", "ي": "y", "ى": "a", "ئ": "e",
+    "عمرو": "amr", "عثمان": "othman", "محمد": "mohamed", "احمد": "ahmed",
+    "أحمد": "ahmed", "محمود": "mahmoud", "علي": "ali", "حسن": "hassan",
+    "حسين": "hussein", "ابراهيم": "ibrahim", "إبراهيم": "ibrahim", "مصطفى": "mostafa",
+    "ملك": "malak", "دارين": "dareen", "يوسف": "youssef", "عمر": "omar"
+  };
 
-    document.getElementById("studio-app").style.display = "none";
-    document.getElementById("bio-viewer").style.display = "flex";
+  let words = text.trim().toLowerCase().split(/\s+/);
+  let convertedWords = words.map((word) => {
+    if (map[word]) return map[word];
+    return word.split("").map((ch) => map[ch] !== undefined ? map[ch] : ch).join("");
+  });
 
-    const c1 = data.c1 || "#121212";
-    const c2 = data.c2 || "#b48a3e";
-    document.getElementById("bio-accent-bar").style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
-    document.getElementById("bio-view-role").style.color = c2;
+  const slug = convertedWords
+    .join("-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
 
-    document.title = `${data.n || "بطاقة رقمية"} — QR Atelier`;
-    document.getElementById("bio-view-name").textContent = data.n || "بطاقة تواصل رقمية";
-    document.getElementById("bio-view-role").textContent = data.r || "";
-    document.getElementById("bio-view-about").textContent = data.a || "";
+  return slug || "digital-card";
+}
 
-    const quickBox = document.getElementById("bio-quick-actions");
-    quickBox.innerHTML = "";
-    if (data.p) {
-      quickBox.innerHTML += `<a href="tel:${data.p}" class="bio-quick-btn bio-quick-call">اتصال هاتفي</a>`;
-    }
-    if (data.w) {
-      const cleanWa = data.w.replace(/[^0-9]/g, "");
-      quickBox.innerHTML += `<a href="https://wa.me/${cleanWa}" target="_blank" class="bio-quick-btn bio-quick-wa">واتساب مباشر</a>`;
-    }
-
-    // زر تحميل جهة الاتصال (.vcf)
-    if (data.n || data.p) {
-      const vcfBtn = document.getElementById("save-vcf-btn");
-      vcfBtn.style.display = "inline-flex";
-      vcfBtn.addEventListener("click", () => {
-        const vcfLines = [
-          "BEGIN:VCARD",
-          "VERSION:3.0",
-          `FN:${data.n || "Contact"}`,
-          data.r ? `TITLE:${data.r}` : "",
-          data.p ? `TEL;TYPE=CELL:${data.p}` : "",
-          data.web ? `URL:${formatUrl(data.web)}` : "",
-          "END:VCARD"
-        ].filter(Boolean).join("\n");
-
-        const blob = new Blob([vcfLines], { type: "text/vcard;charset=utf-8" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = `${(data.n || "contact").replace(/\s+/g, "_")}.vcf`;
-        link.click();
-      });
-    }
-
-    const linksBox = document.getElementById("bio-links-list");
-    linksBox.innerHTML = "";
-    const links = [];
-    if (data.ig) links.push({ label: "Instagram • إنستجرام", url: formatUrl(data.ig) });
-    if (data.fb) links.push({ label: "Facebook • فيسبوك", url: formatUrl(data.fb) });
-    if (data.li) links.push({ label: "LinkedIn / TikTok", url: formatUrl(data.li) });
-    if (data.web) links.push({ label: "الموقع الإلكتروني / البورتفوليو", url: formatUrl(data.web) });
-    if (Array.isArray(data.cl)) {
-      data.cl.forEach((item) => {
-        if (item.t && item.u) links.push({ label: item.t, url: formatUrl(item.u) });
-      });
-    }
-
-    links.forEach((lnk) => {
-      const a = document.createElement("a");
-      a.className = "bio-link-item";
-      a.href = lnk.url;
-      a.target = "_blank";
-      a.innerHTML = `<span>${lnk.label}</span><span>↗</span>`;
-      linksBox.appendChild(a);
-    });
-
-    return true;
-  } catch (err) {
-    console.error("Invalid bio data", err);
-    return false;
+// تنسيق أرقام الهاتف والواتساب المصرية/الدولية
+function formatEgyptPhone(raw) {
+  if (!raw) return "";
+  let digits = raw.replace(/[^0-9+]/g, "");
+  if (digits.startsWith("01") && digits.length === 11) {
+    return "2" + digits; // 2010...
   }
+  return digits.replace("+", "");
 }
 
 function formatUrl(url) {
   if (!url) return "#";
   return url.startsWith("http://") || url.startsWith("https://") ? url : `https://${url}`;
+}
+
+// اختصار وفك اختصار الروابط الشائعة لتقليل طول اللينك لأقصى حد
+function compactUrl(u) {
+  if (!u) return "";
+  return u
+    .replace("https://www.instagram.com/", "@ig:")
+    .replace("https://instagram.com/", "@ig:")
+    .replace("https://www.facebook.com/", "@fb:")
+    .replace("https://facebook.com/", "@fb:")
+    .replace("https://www.linkedin.com/in/", "@in:")
+    .replace("https://linkedin.com/in/", "@in:")
+    .replace("https://github.com/", "@gh:")
+    .replace("https://", "~");
+}
+
+function expandUrl(u) {
+  if (!u) return "";
+  if (u.startsWith("@ig:")) return "https://www.instagram.com/" + u.slice(4);
+  if (u.startsWith("@fb:")) return "https://www.facebook.com/" + u.slice(4);
+  if (u.startsWith("@in:")) return "https://www.linkedin.com/in/" + u.slice(4);
+  if (u.startsWith("@gh:")) return "https://github.com/" + u.slice(4);
+  if (u.startsWith("~")) return "https://" + u.slice(1);
+  return formatUrl(u);
+}
+
+// =========================================================
+// 1. وضع عرض البطاقة التعريفية (VIP Viewer)
+// =========================================================
+function checkBioViewerMode() {
+  const hash = window.location.hash;
+  if (!hash || hash.length < 2) return false;
+
+  // 1) اختصار VIP نظيف باسم عمرو عثمان مباشرة: #amr-othman
+  if (hash.toLowerCase() === "#amr-othman") {
+    renderBioScreen({
+      n: "Amr Othman",
+      r: "Full-Stack Software Engineer",
+      a: "Building high-performance web applications, SaaS platforms, and bespoke digital experiences.",
+      p: "01018622861",
+      w: "01009694831",
+      vf: "01018622861",
+      ip: "01018622861",
+      ig: "https://www.instagram.com/x_amr.ibrahim._x",
+      li: "https://www.linkedin.com/in/x-amr-othman-x1",
+      web: "https://amr-othman-portfolio.vercel.app/",
+      cl: [{ t: "GitHub • 0xAmr5", u: "https://github.com/0xAmr5" }],
+      c1: "#121212",
+      c2: "#b48a3e"
+    });
+    return true;
+  }
+
+  // 2) قراءة الرابط القصير المضغوط: #slug?d=... أو #bio=...
+  try {
+    let encoded = "";
+    if (hash.includes("?d=")) {
+      encoded = hash.split("?d=")[1];
+    } else if (hash.startsWith("#bio=")) {
+      encoded = hash.replace("#bio=", "");
+    } else {
+      return false;
+    }
+
+    // استرجاع Base64 URL-safe
+    const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    const jsonStr = decodeURIComponent(escape(atob(b64)));
+    const data = JSON.parse(jsonStr);
+
+    renderBioScreen(data);
+    return true;
+  } catch (err) {
+    console.error("Invalid bio link", err);
+    return false;
+  }
+}
+
+function renderBioScreen(data) {
+  document.getElementById("studio-app").style.display = "none";
+  document.getElementById("bio-viewer").style.display = "flex";
+
+  const c1 = data.c1 || "#121212";
+  const c2 = data.c2 || "#b48a3e";
+  document.getElementById("bio-accent-bar").style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+  document.getElementById("bio-view-role").style.color = c2;
+
+  // الصورة الشخصية إن وُجدت
+  if (data.av) {
+    const avWrap = document.getElementById("bio-avatar-wrap");
+    const avImg = document.getElementById("bio-avatar-img");
+    avImg.src = data.av;
+    avWrap.style.borderColor = c2;
+    avWrap.style.display = "block";
+  }
+
+  document.title = `${data.n || "بطاقة رقمية"} — QR Atelier`;
+  document.getElementById("bio-view-name").textContent = data.n || "بطاقة تواصل رقمية";
+  document.getElementById("bio-view-role").textContent = data.r || "";
+  document.getElementById("bio-view-about").textContent = data.a || "";
+
+  // أزرار الاتصال والواتساب
+  const quickBox = document.getElementById("bio-quick-actions");
+  quickBox.innerHTML = "";
+  if (data.p) {
+    quickBox.innerHTML += `<a href="tel:${data.p}" class="bio-quick-btn bio-quick-call">اتصال مباشر</a>`;
+  }
+  if (data.w) {
+    const waNum = formatEgyptPhone(data.w);
+    const waMsg = encodeURIComponent(`أهلاً ${data.n || ""}، تواصلت معك من خلال بطاقتك الرقمية.`);
+    quickBox.innerHTML += `<a href="https://wa.me/${waNum}?text=${waMsg}" target="_blank" class="bio-quick-btn bio-quick-wa">واتساب مباشر ↗</a>`;
+  }
+
+  // حفظ جهة الاتصال (.vcf)
+  if (data.n || data.p) {
+    const vcfBtn = document.getElementById("save-vcf-btn");
+    vcfBtn.style.display = "inline-flex";
+    vcfBtn.onclick = () => {
+      const vcfLines = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `FN:${data.n || "Contact"}`,
+        data.r ? `TITLE:${data.r}` : "",
+        data.p ? `TEL;TYPE=CELL:${data.p}` : "",
+        data.web ? `URL:${expandUrl(data.web)}` : "",
+        "END:VCARD"
+      ].filter(Boolean).join("\n");
+
+      const blob = new Blob([vcfLines], { type: "text/vcard;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${arabicToEnglishSlug(data.n)}.vcf`;
+      link.click();
+    };
+  }
+
+  // قسم الدفع والتحويل الفوري (InstaPay & Vodafone Cash)
+  const payWrap = document.getElementById("bio-payments-section");
+  const payGrid = document.getElementById("bio-payments-grid");
+  payGrid.innerHTML = "";
+
+  if (data.ip || data.vf) {
+    payWrap.style.display = "block";
+
+    // زر InstaPay
+    if (data.ip) {
+      const ipVal = data.ip.trim();
+      const ipBtn = document.createElement("button");
+      ipBtn.type = "button";
+      ipBtn.className = "pay-btn pay-btn-instapay";
+      ipBtn.innerHTML = `
+        <span>التحويل عبر InstaPay ↗</span>
+        <span class="pay-btn-sub">${ipVal}</span>
+      `;
+      ipBtn.onclick = () => {
+        navigator.clipboard?.writeText(ipVal);
+        showToast(`تم نسخ حساب InstaPay (${ipVal}) — جاري فتح التطبيق`);
+        // محاولة فتح رابط إنستاباي الرسمي أو التطبيق
+        const cleanHandle = ipVal.replace("@instapay", "");
+        window.open(`https://ipn.eg/S/${encodeURIComponent(cleanHandle)}/instapay/000000`, "_blank");
+      };
+      payGrid.appendChild(ipBtn);
+    }
+
+    // زر Vodafone Cash
+    if (data.vf) {
+      const vfNum = data.vf.replace(/[^0-9]/g, "");
+      const vfBtn = document.createElement("a");
+      vfBtn.className = "pay-btn pay-btn-vfcash";
+      // كود USSD للتحويل السريع *9*7*رقم# مع نسخ الرقم للحافظة
+      vfBtn.href = `tel:*9*7*${vfNum}%23`;
+      vfBtn.innerHTML = `
+        <span>تحويل Vodafone Cash ↗</span>
+        <span class="pay-btn-sub">${vfNum}</span>
+      `;
+      vfBtn.onclick = () => {
+        navigator.clipboard?.writeText(vfNum);
+        showToast(`تم نسخ رقم فودافون كاش (${vfNum}) ✓`);
+      };
+      payGrid.appendChild(vfBtn);
+    }
+  }
+
+  // روابط السوشيال والموقع
+  const linksBox = document.getElementById("bio-links-list");
+  linksBox.innerHTML = "";
+  const links = [];
+  if (data.web) links.push({ label: "الموقع الرسمي / Portfolio", url: expandUrl(data.web) });
+  if (data.ig) links.push({ label: "Instagram • إنستجرام", url: expandUrl(data.ig) });
+  if (data.li) links.push({ label: "LinkedIn / TikTok", url: expandUrl(data.li) });
+  if (data.fb) links.push({ label: "Facebook • فيسبوك", url: expandUrl(data.fb) });
+  if (Array.isArray(data.cl)) {
+    data.cl.forEach((item) => {
+      if (item.t && item.u) links.push({ label: item.t, url: expandUrl(item.u) });
+    });
+  }
+
+  links.forEach((lnk) => {
+    const a = document.createElement("a");
+    a.className = "bio-link-item";
+    a.href = lnk.url;
+    a.target = "_blank";
+    a.innerHTML = `<span>${lnk.label}</span><span>↗</span>`;
+    linksBox.appendChild(a);
+  });
 }
 
 // =========================================================
@@ -107,10 +275,22 @@ if (!checkBioViewerMode()) {
   const bioAboutInput = document.getElementById("bio-about");
   const bioPhoneInput = document.getElementById("bio-phone");
   const bioWaInput = document.getElementById("bio-whatsapp");
+  const bioVfInput = document.getElementById("bio-vfcash");
+  const bioIpInput = document.getElementById("bio-instapay");
   const bioIgInput = document.getElementById("bio-instagram");
   const bioFbInput = document.getElementById("bio-facebook");
   const bioLiInput = document.getElementById("bio-linkedin");
   const bioWebInput = document.getElementById("bio-website");
+  const shortLinkDisplay = document.getElementById("short-link-display");
+
+  // عناصر الصورة الشخصية للـ Bio
+  const avatarDropZone = document.getElementById("avatar-drop-zone");
+  const avatarInput = document.getElementById("avatar-input");
+  const avatarPlaceholder = document.getElementById("avatar-placeholder");
+  const avatarPreview = document.getElementById("avatar-preview");
+  const avatarThumb = document.getElementById("avatar-thumb");
+  const avatarName = document.getElementById("avatar-name");
+  const removeAvatarBtn = document.getElementById("remove-avatar");
 
   const customLinksList = document.getElementById("custom-links-list");
   const addCustomLinkBtn = document.getElementById("add-custom-link");
@@ -159,6 +339,7 @@ if (!checkBioViewerMode()) {
 
   let currentMode = "url";
   let sideImageObj = null;
+  let compressedAvatarDataUrl = "";
   let currentLang = "ar";
 
   const THEMES = {
@@ -167,6 +348,118 @@ if (!checkBioViewerMode()) {
     emerald:   { c1: "#042f2e", c2: "#0f766e", bg: "#f8fbfa" },
     midnight:  { c1: "#0f172a", c2: "#334155", bg: "#f8fafc" }
   };
+
+  // بناء الرابط القصير المضغوط باسم الشخص بالإنجليزي
+  function buildBioShareUrl() {
+    const rawName = bioNameInput.value.trim();
+    const slug = arabicToEnglishSlug(rawName);
+    const baseUrl = window.location.origin + window.location.pathname;
+
+    // إذا كان الاسم عمرو عثمان ولم يرفع صورة مخصصة، نستخدم الاختصار النظيف #amr-othman
+    if (slug === "amr-othman" && !compressedAvatarDataUrl && !bioAboutInput.value.trim()) {
+      const cleanShort = `${baseUrl}#amr-othman`;
+      if (shortLinkDisplay) shortLinkDisplay.textContent = `/#amr-othman`;
+      return cleanShort;
+    }
+
+    const customLinks = [];
+    document.querySelectorAll(".custom-link-row").forEach((row) => {
+      const t = row.querySelector(".cl-title").value.trim();
+      const u = row.querySelector(".cl-url").value.trim();
+      if (t && u) customLinks.push({ t, u: compactUrl(u) });
+    });
+
+    // حذف الحقول الفارغة لتقليص طول الرابط لأقصى درجة
+    const compactObj = {};
+    if (rawName) compactObj.n = rawName;
+    if (bioRoleInput.value.trim()) compactObj.r = bioRoleInput.value.trim();
+    if (bioAboutInput.value.trim()) compactObj.a = bioAboutInput.value.trim();
+    if (bioPhoneInput.value.trim()) compactObj.p = bioPhoneInput.value.trim();
+    if (bioWaInput.value.trim()) compactObj.w = bioWaInput.value.trim();
+    if (bioVfInput.value.trim()) compactObj.vf = bioVfInput.value.trim();
+    if (bioIpInput.value.trim()) compactObj.ip = bioIpInput.value.trim();
+    if (bioIgInput.value.trim()) compactObj.ig = compactUrl(bioIgInput.value.trim());
+    if (bioFbInput.value.trim()) compactObj.fb = compactUrl(bioFbInput.value.trim());
+    if (bioLiInput.value.trim()) compactObj.li = compactUrl(bioLiInput.value.trim());
+    if (bioWebInput.value.trim()) compactObj.web = compactUrl(bioWebInput.value.trim());
+    if (customLinks.length > 0) compactObj.cl = customLinks;
+    if (compressedAvatarDataUrl) compactObj.av = compressedAvatarDataUrl;
+    if (color1Input.value !== "#121212") compactObj.c1 = color1Input.value;
+    if (color2Input.value !== "#b48a3e") compactObj.c2 = color2Input.value;
+
+    const jsonStr = JSON.stringify(compactObj);
+    const b64 = btoa(unescape(encodeURIComponent(jsonStr)))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+    if (shortLinkDisplay) {
+      shortLinkDisplay.textContent = `/#${slug}?d=${b64.slice(0, 18)}...`;
+    }
+
+    return `${baseUrl}#${slug}?d=${b64}`;
+  }
+
+  function buildQrPayload() {
+    if (currentMode === "url") {
+      return qrUrlInput.value.trim() || "https://amr-othman-portfolio.vercel.app";
+    }
+    if (currentMode === "bio") {
+      return buildBioShareUrl();
+    }
+    if (currentMode === "wifi") {
+      const ssid = wifiSsidInput.value.trim() || "Guest_WiFi";
+      const pass = wifiPassInput.value.trim();
+      const type = wifiTypeSelect.value;
+      return `WIFI:T:${type};S:${ssid};P:${pass};;`;
+    }
+  }
+
+  // ضغط الصورة الشخصية إلى 110x110px بصيغة WebP لتبقى خفيفة جداً جوه الرابط
+  avatarDropZone.addEventListener("click", (e) => {
+    if (e.target !== removeAvatarBtn) avatarInput.click();
+  });
+
+  avatarInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const size = 110;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        // قص مربع من المنتصف (Center Crop)
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+        compressedAvatarDataUrl = canvas.toDataURL("image/webp", 0.65);
+        avatarThumb.src = compressedAvatarDataUrl;
+        avatarName.textContent = file.name;
+        avatarPlaceholder.style.display = "none";
+        avatarPreview.style.display = "flex";
+        renderCard();
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  removeAvatarBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    compressedAvatarDataUrl = "";
+    avatarInput.value = "";
+    avatarPlaceholder.style.display = "block";
+    avatarPreview.style.display = "none";
+    renderCard();
+  });
 
   // تبديل اللغة AR / EN
   const I18N = {
@@ -180,7 +473,7 @@ if (!checkBioViewerMode()) {
       mode_bio: "بطاقة شخصية وسوشيال (Bio)",
       mode_wifi: "واي فاي (Wi-Fi)",
       url_label: "الرابط المستهدف (موقع، بورتفوليو، منيو، خريطة)",
-      bio_hint: "توليد صفحة روابط فاخرة تفتح فوراً عند المسح",
+      bio_hint: "لينك قصير باسمك + سوشيال + InstaPay & Vodafone Cash",
       step2: "02. تخصيص البطاقة المطبوعة والهوية",
       step3: "03. لوحة الألوان والإعدادات المتقدمة"
     },
@@ -191,10 +484,10 @@ if (!checkBioViewerMode()) {
       step1: "01. Select QR Purpose",
       reset: "Reset",
       mode_url: "Direct Link / Menu",
-      mode_bio: "Digital Bio & Socials",
+      mode_bio: "Digital Bio & Payments",
       mode_wifi: "Wi-Fi Access",
       url_label: "Destination URL (Website, Portfolio, Menu, Maps)",
-      bio_hint: "Generates a bespoke Link-in-Bio page on scan",
+      bio_hint: "Short name slug + Socials + InstaPay & Vodafone Cash",
       step2: "02. Print Card & Identity",
       step3: "03. Palette & Advanced Geometry"
     }
@@ -212,7 +505,6 @@ if (!checkBioViewerMode()) {
     });
   });
 
-  // تأثير حركة 3D ناعمة على الكارت في المعاينة
   tiltStage.addEventListener("mousemove", (e) => {
     const rect = tiltStage.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -247,50 +539,6 @@ if (!checkBioViewerMode()) {
     qrOptions: { errorCorrectionLevel: "M" }
   });
 
-  function buildBioShareUrl() {
-    const customLinks = [];
-    document.querySelectorAll(".custom-link-row").forEach((row) => {
-      const t = row.querySelector(".cl-title").value.trim();
-      const u = row.querySelector(".cl-url").value.trim();
-      if (t && u) customLinks.push({ t, u });
-    });
-
-    const payloadObj = {
-      n: bioNameInput.value.trim(),
-      r: bioRoleInput.value.trim(),
-      a: bioAboutInput.value.trim(),
-      p: bioPhoneInput.value.trim(),
-      w: bioWaInput.value.trim(),
-      ig: bioIgInput.value.trim(),
-      fb: bioFbInput.value.trim(),
-      li: bioLiInput.value.trim(),
-      web: bioWebInput.value.trim(),
-      cl: customLinks,
-      c1: color1Input.value,
-      c2: color2Input.value
-    };
-
-    const jsonStr = JSON.stringify(payloadObj);
-    const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
-    const baseUrl = window.location.origin + window.location.pathname;
-    return `${baseUrl}#bio=${encoded}`;
-  }
-
-  function buildQrPayload() {
-    if (currentMode === "url") {
-      return qrUrlInput.value.trim() || "https://amr-othman-portfolio.vercel.app";
-    }
-    if (currentMode === "bio") {
-      return buildBioShareUrl();
-    }
-    if (currentMode === "wifi") {
-      const ssid = wifiSsidInput.value.trim() || "Guest_WiFi";
-      const pass = wifiPassInput.value.trim();
-      const type = wifiTypeSelect.value;
-      return `WIFI:T:${type};S:${ssid};P:${pass};;`;
-    }
-  }
-
   addCustomLinkBtn.addEventListener("click", () => {
     const row = document.createElement("div");
     row.className = "custom-link-row";
@@ -313,9 +561,7 @@ if (!checkBioViewerMode()) {
 
   copyBioLinkBtn.addEventListener("click", () => {
     navigator.clipboard.writeText(buildBioShareUrl()).then(() => {
-      const orig = copyBioLinkBtn.textContent;
-      copyBioLinkBtn.textContent = "تم النسخ ✓";
-      setTimeout(() => (copyBioLinkBtn.textContent = orig), 1800);
+      showToast("تم نسخ رابط بطاقتك المختصر ✓");
     });
   });
 
@@ -366,7 +612,6 @@ if (!checkBioViewerMode()) {
       const qrSize = 860;
       const offset = (size - qrSize) / 2;
       ctx.drawImage(qrBitmap, offset, offset, qrSize, qrSize);
-      saveDraftToLocal();
       return;
     }
 
@@ -409,7 +654,6 @@ if (!checkBioViewerMode()) {
       if (subtitle) {
         drawScanPill(ctx, cardW / 2, cursorY, subtitle, c1, c2, 720);
       }
-      saveDraftToLocal();
       return;
     }
 
@@ -480,8 +724,6 @@ if (!checkBioViewerMode()) {
     if (subtitle) {
       drawScanPill(ctx, rightCenterX, currentY + 35, subtitle, c1, c2, 640);
     }
-
-    saveDraftToLocal();
   }
 
   function drawQrPedestal(ctx, x, y, size, accent) {
@@ -563,33 +805,6 @@ if (!checkBioViewerMode()) {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
-  function saveDraftToLocal() {
-    const draft = {
-      url: qrUrlInput.value,
-      cardTitle: cardTitleInput.value,
-      cardSubtitle: cardSubtitleInput.value,
-      layout: cardLayoutSelect.value,
-      c1: color1Input.value,
-      c2: color2Input.value,
-      bg: bgColorInput.value
-    };
-    localStorage.setItem("qr_atelier_draft", JSON.stringify(draft));
-  }
-
-  function loadDraftFromLocal() {
-    try {
-      const saved = JSON.parse(localStorage.getItem("qr_atelier_draft"));
-      if (!saved) return;
-      if (saved.url) qrUrlInput.value = saved.url;
-      if (typeof saved.cardTitle === "string") cardTitleInput.value = saved.cardTitle;
-      if (saved.cardSubtitle) cardSubtitleInput.value = saved.cardSubtitle;
-      if (saved.layout) cardLayoutSelect.value = saved.layout;
-      if (saved.c1) color1Input.value = saved.c1;
-      if (saved.c2) color2Input.value = saved.c2;
-      if (saved.bg) bgColorInput.value = saved.bg;
-    } catch (e) {}
-  }
-
   resetAllBtn.addEventListener("click", () => {
     localStorage.removeItem("qr_atelier_draft");
     location.reload();
@@ -606,7 +821,7 @@ if (!checkBioViewerMode()) {
       });
 
       if (currentMode === "bio") {
-        cardSubtitleInput.value = "امسح الكود لتصفح حساباتي والتواصل";
+        cardSubtitleInput.value = "امسح الكود للتواصل والدفع السريع";
       } else if (currentMode === "wifi") {
         cardSubtitleInput.value = "امسح الكود للاتصال بالواي فاي";
       } else {
@@ -705,7 +920,6 @@ if (!checkBioViewerMode()) {
   });
 
   document.fonts.ready.then(() => {
-    loadDraftFromLocal();
     renderCard();
   });
 }
