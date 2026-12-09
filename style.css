@@ -534,3 +534,296 @@ input[type="text"]:focus, textarea:focus, select:focus {
   .stage { padding: 12px; }
   .promo-info h2 { font-size: 1.15rem; }
 }
+/* Toast Notification */
+.toast-notification {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #121212;
+  color: #f7e3b5;
+  border: 1px solid rgba(180, 138, 62, 0.5);
+  padding: 10px 22px;
+  border-radius: 99px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  z-index: 9999;
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.toast-notification.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* Short Link Preview Bar */
+.slug-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.slug-tag {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--gold-dark);
+  white-space: nowrap;
+}
+.slug-preview-bar code {
+  font-size: 0.78rem;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Payment Fields Box */
+.payment-fields-box {
+  background: #ffffff;
+  border: 1px solid rgba(180, 138, 62, 0.35);
+  border-radius: 12px;
+  padding: 12px;
+}
+.pay-box-title {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--gold-dark);
+}
+.mt-8 { margin-top: 8px; }
+
+/* =========================================================
+   البطاقة التعريفية الفاخرة (VIP Digital Bio Card)
+   ========================================================= */
+.bio-screen {
+  min-height: 100vh;
+  padding: 28px 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at top, #f8f5ee 0%, #eae4d7 100%);
+}
+
+.bio-card {
+  width: 100%;
+  max-width: 430px;
+  background: #ffffff;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(180, 138, 62, 0.28);
+  box-shadow: 0 30px 70px -15px rgba(18, 18, 18, 0.2);
+  text-align: center;
+  padding-bottom: 24px;
+}
+
+.bio-header-accent {
+  height: 118px;
+  background: linear-gradient(135deg, #121212, #b48a3e);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 14px;
+}
+
+.bio-verified-pill {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(8px);
+  padding: 4px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.bio-avatar-wrap {
+  width: 104px;
+  height: 104px;
+  margin: -52px auto 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 4px;
+  border: 2px solid #b48a3e;
+  box-shadow: 0 12px 28px rgba(18, 18, 18, 0.18);
+  position: relative;
+  z-index: 2;
+}
+
+.bio-avatar-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.bio-name {
+  font-size: 1.48rem;
+  font-weight: 800;
+  margin-top: 14px;
+  padding: 0 20px;
+  color: #121212;
+}
+
+.bio-role {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #8c6623;
+  margin-top: 2px;
+  padding: 0 20px;
+}
+
+.bio-about {
+  font-size: 0.86rem;
+  color: #57534e;
+  margin: 10px 22px 0;
+  line-height: 1.65;
+}
+
+.bio-quick-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 20px 0;
+}
+
+.bio-quick-btn {
+  flex: 1;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: 0.2s;
+}
+
+.bio-quick-call {
+  background: #121212;
+  color: #f7e3b5;
+  box-shadow: 0 8px 20px rgba(18, 18, 18, 0.15);
+}
+
+.bio-quick-wa {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.22);
+}
+
+.bio-save-contact {
+  width: calc(100% - 40px);
+  min-height: 44px;
+  margin: 10px 20px 0;
+  padding: 10px 14px;
+  background: var(--gold-tint);
+  color: var(--gold-dark);
+  border: 1px solid rgba(180, 138, 62, 0.4);
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+/* Instant Payment Buttons (InstaPay & Vodafone Cash) */
+.bio-payments-wrap {
+  margin: 18px 20px 0;
+  padding: 14px;
+  background: #faf9f6;
+  border: 1px solid #e7e2d8;
+  border-radius: 18px;
+}
+
+.bio-section-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #78716c;
+  margin-bottom: 10px;
+  letter-spacing: 0.02em;
+}
+
+.bio-payments-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pay-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+  transition: 0.2s;
+}
+
+.pay-btn-instapay {
+  background: linear-gradient(135deg, #4c1d95, #6d28d9);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(109, 40, 217, 0.2);
+}
+
+.pay-btn-vfcash {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.2);
+}
+
+.pay-btn-sub {
+  font-size: 0.72rem;
+  opacity: 0.9;
+  font-family: monospace;
+  direction: ltr;
+}
+
+.bio-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 20px 0;
+}
+
+.bio-link-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid #e5e0d5;
+  border-radius: 14px;
+  text-decoration: none;
+  color: #141414;
+  font-weight: 700;
+  font-size: 0.88rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+  transition: 0.2s;
+}
+
+.bio-link-item:hover {
+  transform: translateY(-2px);
+  border-color: #b48a3e;
+  background: #fbf7ef;
+}
