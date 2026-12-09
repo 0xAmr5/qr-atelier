@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QR Atelier — استوديو تصميم البطاقات الرقمية وأكواد QR الفاخرة</title>
-  <meta name="description" content="أنشئ بطاقة QR فاخرة للطباعة أو صفحة روابط رقمية احترافية مجاناً وبجودة طباعة 300 DPI بدون إعلانات أو انتهاء صلاحية." />
+  <title>QR Atelier — استوديو البطاقات الرقمية وأكواد QR الفاخرة</title>
+  <meta name="description" content="أنشئ بطاقتك الرقمية الذكية مع الدفع الفوري InstaPay و Vodafone Cash وأكواد QR فاخرة للطباعة مجاناً." />
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111111'/><text x='50' y='68' font-size='56' font-family='serif' font-weight='bold' fill='%23d4af37' text-anchor='middle'>Q</text></svg>" />
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,29 +17,48 @@
 </head>
 <body>
 
+  <!-- إشعار نسخ سريع (Toast) -->
+  <div id="toast-msg" class="toast-notification">تم النسخ بنجاح ✓</div>
+
   <!-- =========================================================
-       1. واجهة عرض البروفايل (تفتح تلقائياً عند مسح QR البطاقة الشخصية)
+       1. واجهة عرض البطاقة التعريفية الفاخرة (VIP Digital Bio Card)
        ========================================================= -->
   <div id="bio-viewer" class="bio-screen" style="display: none;">
     <div class="bio-card" id="bio-card-box">
-      <div class="bio-header-accent" id="bio-accent-bar"></div>
+      <div class="bio-header-accent" id="bio-accent-bar">
+        <span class="bio-verified-pill">VERIFIED DIGITAL CARD</span>
+      </div>
+
+      <!-- الصورة الشخصية -->
+      <div class="bio-avatar-wrap" id="bio-avatar-wrap" style="display: none;">
+        <img id="bio-avatar-img" src="" alt="Profile Photo" />
+      </div>
+
       <h1 id="bio-view-name" class="bio-name"></h1>
       <p id="bio-view-role" class="bio-role"></p>
       <p id="bio-view-about" class="bio-about"></p>
 
+      <!-- أزرار التواصل المباشر -->
       <div class="bio-quick-actions" id="bio-quick-actions"></div>
       
+      <!-- زر حفظ جهة الاتصال -->
       <button type="button" id="save-vcf-btn" class="bio-save-contact" style="display: none;">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        حفظ جهة الاتصال في الهاتف (Save Contact)
+        <span>حفظ جهة الاتصال في الهاتف (Save Contact)</span>
       </button>
 
+      <!-- قسم الدفع والتحويل الفوري (InstaPay & Vodafone Cash) -->
+      <div id="bio-payments-section" class="bio-payments-wrap" style="display: none;">
+        <div class="bio-section-label">الدفع والتحويل الفوري • Instant Transfer</div>
+        <div class="bio-payments-grid" id="bio-payments-grid"></div>
+      </div>
+
+      <!-- روابط السوشيال والموقع -->
       <div class="bio-links-list" id="bio-links-list"></div>
 
       <div class="bio-footer">
         <a href="?" class="bio-create-own">أنشئ بطاقتك الرقمية مجاناً عبر QR Atelier</a>
-        <span class="bio-divider">•</span>
-        <a href="https://amr-othman-portfolio.vercel.app" target="_blank" class="bio-dev-credit">امتلك موقعك الخاص — Othman Ventures</a>
+        <a href="https://amr-othman-portfolio.vercel.app" target="_blank" class="bio-dev-credit">امتلك موقعك أو بورتفوليو خاص — Othman Ventures ↗</a>
       </div>
     </div>
   </div>
@@ -107,41 +126,78 @@
             </div>
           </div>
 
-          <!-- وضع 2: بطاقة شخصية وسوشيال (Linktree Style) -->
+          <!-- وضع 2: بطاقة شخصية وسوشيال + دفع فوري -->
           <div id="mode-bio" class="mode-content mt-16" style="display: none;">
             <div class="bio-builder-box">
               <div class="bio-builder-top">
-                <span data-i18n="bio_hint">توليد صفحة روابط فاخرة تفتح فوراً عند المسح</span>
+                <span data-i18n="bio_hint">لينك قصير باسمك + سوشيال + InstaPay & Vodafone Cash</span>
                 <div class="bio-top-btns">
-                  <button type="button" id="copy-bio-link" class="btn-mini-outline">نسخ الرابط</button>
-                  <button type="button" id="preview-bio-btn" class="btn-mini-preview">معاينة الصفحة ↗</button>
+                  <button type="button" id="copy-bio-link" class="btn-mini-outline">نسخ اللينك القصير</button>
+                  <button type="button" id="preview-bio-btn" class="btn-mini-preview">معاينة البطاقة ↗</button>
                 </div>
               </div>
 
-              <div class="grid-2">
+              <!-- معاينة اللينك القصير باسم الشخص -->
+              <div class="slug-preview-bar">
+                <span class="slug-tag">رابطك المختصر:</span>
+                <code id="short-link-display" class="ltr-input">.../#amr-othman</code>
+              </div>
+
+              <!-- رفع الصورة الشخصية للبطاقة التعريفية -->
+              <div class="field mt-12">
+                <span>الصورة الشخصية (تظهر دائرية في أعلى بطاقتك التعريفية)</span>
+                <div class="upload-area" id="avatar-drop-zone">
+                  <input type="file" id="avatar-input" accept="image/png, image/jpeg, image/webp" hidden />
+                  <div id="avatar-placeholder" class="upload-empty">
+                    <span>+ رفع صورتك الشخصية (اختياري)</span>
+                  </div>
+                  <div id="avatar-preview" class="upload-filled" style="display: none;">
+                    <img id="avatar-thumb" src="" alt="Avatar" style="border-radius: 50%;" />
+                    <span id="avatar-name">photo.jpg</span>
+                    <button type="button" id="remove-avatar" class="btn-del">حذف</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2 mt-12">
                 <div class="field">
-                  <span>الاسم أو اسم البراند</span>
+                  <span>الاسم بالكامل (يُحوّل تلقائياً للإنجليزية في اللينك)</span>
                   <input type="text" id="bio-name" placeholder="مثال: عمرو عثمان" />
                 </div>
                 <div class="field">
                   <span>المسمى الوظيفي / التخصص</span>
-                  <input type="text" id="bio-role" placeholder="مثال: Full-Stack Software Engineer" />
+                  <input type="text" id="bio-role" placeholder="مثال: Full-Stack Developer" />
                 </div>
               </div>
 
               <div class="field mt-12">
                 <span>نبذة مختصرة عنك أو عن نشاطك (Bio)</span>
-                <textarea id="bio-about" rows="2" placeholder="اكتب نبذة تعريفية قصيرة تظهر في أعلى صفحتك الرقمية..."></textarea>
+                <textarea id="bio-about" rows="2" placeholder="اكتب نبذة تعريفية قصيرة تظهر في بطاقتك..."></textarea>
               </div>
 
               <div class="grid-2 mt-12">
                 <div class="field">
                   <span>رقم الهاتف (للاتصال وحفظ الجهة)</span>
-                  <input type="text" id="bio-phone" class="ltr-input" placeholder="+201009694831" />
+                  <input type="text" id="bio-phone" class="ltr-input" placeholder="01018622861" />
                 </div>
                 <div class="field">
                   <span>رقم واتساب (للمراسلة الفورية)</span>
-                  <input type="text" id="bio-whatsapp" class="ltr-input" placeholder="201009694831" />
+                  <input type="text" id="bio-whatsapp" class="ltr-input" placeholder="01009694831" />
+                </div>
+              </div>
+
+              <!-- قسم الدفع السريع (فودافون كاش وانستاباي) -->
+              <div class="payment-fields-box mt-12">
+                <span class="pay-box-title">بيانات الدفع والتحويل الفوري (اختياري)</span>
+                <div class="grid-2 mt-8">
+                  <div class="field">
+                    <span>رقم فودافون كاش (Vodafone Cash)</span>
+                    <input type="text" id="bio-vfcash" class="ltr-input" placeholder="01018622861" />
+                  </div>
+                  <div class="field">
+                    <span>عنوان إنستاباي (IPA) أو رقم الهاتف</span>
+                    <input type="text" id="bio-instapay" class="ltr-input" placeholder="username@instapay أو 01018622861" />
+                  </div>
                 </div>
               </div>
 
@@ -228,7 +284,7 @@
             </div>
 
             <div class="field">
-              <span>اللوجو أو الصورة (تظهر بجانب الكود وفي الهيدر)</span>
+              <span>اللوجو الجانبي للطباعة (يظهر بجانب الكود وفي الهيدر)</span>
               <div class="upload-area" id="drop-zone">
                 <input type="file" id="logo-input" accept="image/png, image/jpeg, image/webp, image/svg+xml" hidden />
                 <div id="upload-placeholder" class="upload-empty">
